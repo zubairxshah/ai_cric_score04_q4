@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cricket Live Scores</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-cricket"></i> Cricket Live Scores</h1>
+            <p class="update">Last updated: {{ last_update }} | Auto-refreshes every 30s</p>
+            <button onclick="location.reload()" class="refresh-btn">
+                <i class="fas fa-sync-alt"></i> Refresh Now
+            </button>
+        </header>
+
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search by team name..." onkeyup="filterMatches()">
+        </div>
+
+        {% if matches %}
+            <div class="matches-grid">
+                {% for match in matches %}
+                <div class="match-card">
+                    <h3>{{ match.title }}</h3>
+                    <p class="score">{{ match.description }}</p>
+                    <a href="{{ match.link }}" target="_blank" class="details-link">
+                        Full Scorecard <i class="fas fa-external-link-alt"></i>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="no-matches">No live matches right now.</p>
+        {% endif %}
+    </div>
+
+    <script>
+        function filterMatches() {
+            let input = document.getElementById("searchInput").value.toLowerCase();
+            let cards = document.getElementsByClassName("match-card");
+            for (let card of cards) {
+                let text = card.textContent.toLowerCase();
+                card.style.display = text.includes(input) ? "" : "none";
+            }
+        }
+
+        // Auto refresh every 30 seconds
+        setInterval(() => {
+            location.reload();
+        }, 30000);
+    </script>
+</body>
+</html>
