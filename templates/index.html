@@ -10,48 +10,142 @@
 <body>
     <div class="container">
         <header>
-            <h1><i class="fas fa-cricket"></i> Cricket Live Scores</h1>
-            <p class="update">Last updated: {{ last_update }} | Auto-refreshes every 30s</p>
-            <button onclick="location.reload()" class="refresh-btn">
-                <i class="fas fa-sync-alt"></i> Refresh Now
+            <h1><span aria-hidden="true">🏏</span> Cricket Live Scores</h1>
+            <p class="update">
+                <span class="live-dot" aria-hidden="true"></span>
+                <span id="updated">Loading…</span> · Live updates every {{ data.refresh_seconds }}s
+            </p>
+            <button id="refreshBtn" class="refresh-btn" type="button">
+                <i class="fas fa-sync-alt" aria-hidden="true"></i> Refresh Now
             </button>
         </header>
 
+        <p id="errorBanner" class="error-banner" role="alert" hidden></p>
+
         <div class="search-box">
-            <input type="text" id="searchInput" placeholder="Search by team name..." onkeyup="filterMatches()">
+            <label for="searchInput" class="visually-hidden">Search by team name</label>
+            <input type="search" id="searchInput" placeholder="Search by team name..." autocomplete="off">
         </div>
 
-        {% if matches %}
-            <div class="matches-grid">
-                {% for match in matches %}
-                <div class="match-card">
-                    <h3>{{ match.title }}</h3>
-                    <p class="score">{{ match.description }}</p>
-                    <a href="{{ match.link }}" target="_blank" class="details-link">
-                        Full Scorecard <i class="fas fa-external-link-alt"></i>
-                    </a>
-                </div>
-                {% endfor %}
-            </div>
-        {% else %}
-            <p class="no-matches">No live matches right now.</p>
-        {% endif %}
+        <div id="matches" class="matches-grid" aria-live="polite"></div>
+        <p id="emptyMsg" class="no-matches" hidden></p>
+        <noscript><p class="no-matches">Please enable JavaScript to see live scores.</p></noscript>
     </div>
 
+    <script id="initialData" type="application/json">{{ data | tojson }}</script>
     <script>
-        function filterMatches() {
-            let input = document.getElementById("searchInput").value.toLowerCase();
-            let cards = document.getElementsByClassName("match-card");
-            for (let card of cards) {
-                let text = card.textContent.toLowerCase();
-                card.style.display = text.includes(input) ? "" : "none";
+        const POLL_MS = {{ data.refresh_seconds | int }} * 1000;
+        const grid = document.getElementById("matches");
+        const emptyMsg = document.getElementById("emptyMsg");
+        const errorBanner = document.getElementById("errorBanner");
+        const updatedEl = document.getElementById("updated");
+        const searchInput = document.getElementById("searchInput");
+        const refreshBtn = document.getElementById("refreshBtn");
+
+        let state = JSON.parse(document.getElementById("initialData").textContent);
+        let lastScores = new Map();  // match id -> title, to highlight changes
+
+        function el(tag, className, text) {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text) node.textContent = text;
+            return node;
+        }
+
+        function buildCard(match) {
+            const card = el("article", "match-card");
+            card.dataset.search = match.title.toLowerCase();
+
+            if (match.teams.length === 2) {
+                for (const team of match.teams) {
+                    const row = el("div", "team-row" + (team.batting ? " batting" : ""));
+                    row.append(el("span", "team-name", team.name));
+                    if (team.batting) row.append(el("span", "bat-tag", "batting"));
+                    row.append(el("span", "team-score", team.score || "–"));
+                    card.append(row);
+                }
+            } else {
+                card.append(el("h3", null, match.title));
+            }
+
+            if (match.link) {
+                const a = el("a", "details-link", "Full Scorecard ");
+                a.href = match.link;
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+                a.append(el("i", "fas fa-external-link-alt"));
+                card.append(a);
+            }
+
+            const prev = lastScores.get(match.id);
+            if (prev !== undefined && prev !== match.title) card.classList.add("changed");
+            return card;
+        }
+
+        function applyFilter() {
+            const q = searchInput.value.trim().toLowerCase();
+            let shown = 0;
+            for (const card of grid.children) {
+                const match = card.dataset.search.includes(q);
+                card.hidden = !match;
+                if (match) shown++;
+            }
+            if (!state.matches.length) {
+                emptyMsg.textContent = state.error ? "Scores are unavailable right now." : "No live matches right now.";
+                emptyMsg.hidden = false;
+            } else if (!shown) {
+                emptyMsg.textContent = `No matches found for "${searchInput.value.trim()}".`;
+                emptyMsg.hidden = false;
+            } else {
+                emptyMsg.hidden = true;
             }
         }
 
-        // Auto refresh every 30 seconds
-        setInterval(() => {
-            location.reload();
-        }, 30000);
+        function updateTimestamp() {
+            if (!state.fetched_at) { updatedEl.textContent = "Not updated yet"; return; }
+            const secs = Math.max(0, Math.round(Date.now() / 1000 - state.fetched_at));
+            const time = new Date(state.fetched_at * 1000).toLocaleTimeString();
+            const ago = secs < 5 ? "just now" : secs < 60 ? `${secs}s ago` : `${Math.floor(secs / 60)}m ago`;
+            updatedEl.textContent = `Last updated ${time} (${ago})`;
+        }
+
+        function render() {
+            grid.replaceChildren(...state.matches.map(buildCard));
+            lastScores = new Map(state.matches.map(m => [m.id, m.title]));
+            errorBanner.textContent = state.error || "";
+            errorBanner.hidden = !state.error;
+            applyFilter();
+            updateTimestamp();
+        }
+
+        async function refresh() {
+            refreshBtn.disabled = true;
+            refreshBtn.classList.add("spinning");
+            try {
+                const resp = await fetch("/api/matches", { cache: "no-store" });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                state = await resp.json();
+            } catch (e) {
+                state = { ...state, error: "Can't reach the server. Retrying…" };
+            } finally {
+                render();
+                refreshBtn.disabled = false;
+                refreshBtn.classList.remove("spinning");
+            }
+        }
+
+        searchInput.addEventListener("input", applyFilter);
+        refreshBtn.addEventListener("click", refresh);
+
+        // Poll for new scores, pausing while the tab is hidden.
+        let timer = setInterval(refresh, POLL_MS);
+        document.addEventListener("visibilitychange", () => {
+            clearInterval(timer);
+            if (!document.hidden) { refresh(); timer = setInterval(refresh, POLL_MS); }
+        });
+        setInterval(updateTimestamp, 1000);
+
+        render();
     </script>
 </body>
 </html>

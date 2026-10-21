@@ -1,7 +1,7 @@
 [project]
 name = "assign4-cricketscore"
 version = "0.1.0"
-description = "Add your description here"
+description = "Live cricket scores web app built with Flask and the ESPN Cricinfo RSS feed"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

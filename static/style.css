@@ -51,7 +51,7 @@ header h1 i { color: #00d4ff; }
 
 .matches-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(350px, 100%), 1fr));
     gap: 20px;
 }
 .match-card {
@@ -90,4 +90,71 @@ header h1 i { color: #00d4ff; }
     font-size: 1.5rem;
     opacity: 0.7;
     margin-top: 50px;
+}
+/* Live updates */
+.live-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #ff4d4f;
+    margin-right: 4px;
+    animation: pulse 1.5s infinite;
+}
+@keyframes pulse { 50% { opacity: 0.3; } }
+.refresh-btn:disabled { opacity: 0.7; cursor: wait; }
+.refresh-btn.spinning i { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.error-banner {
+    background: rgba(255, 77, 79, 0.15);
+    border: 1px solid rgba(255, 77, 79, 0.6);
+    color: #ffd6d6;
+    border-radius: 10px;
+    padding: 10px 16px;
+    margin: 0 auto 20px;
+    max-width: 600px;
+    text-align: center;
+}
+
+.team-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 0;
+    font-size: 1.1rem;
+}
+.team-row + .team-row { border-top: 1px solid rgba(255,255,255,0.1); }
+.team-row:last-of-type { margin-bottom: 12px; }
+.team-name { flex: 1; color: #cfe9f3; }
+.team-score { font-weight: bold; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.team-row.batting .team-name { color: #00ffea; font-weight: bold; }
+.bat-tag {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    background: #00d4ff;
+    color: #000;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+
+.match-card.changed { animation: flash 2.5s ease-out; }
+@keyframes flash {
+    0% { box-shadow: 0 0 0 3px #00ffea; background: rgba(0,255,234,0.2); }
+    100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+    header h1 { font-size: 2rem; }
+    .matches-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .live-dot, .refresh-btn.spinning i, .match-card.changed { animation: none; }
 }

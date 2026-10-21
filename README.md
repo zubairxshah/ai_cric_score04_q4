@@ -1,77 +1,110 @@
-```markdown
 # Cricket Live Scores Web App 🏏
 
-[![Python](https://img.shields.io/badge/Python-3.8%2B-blue)](https://python.org)
-[![Flask](https://img.shields.io/badge/Flask-3.0-success)](https://flask.palletsprojects.com)
+[![Python](https://img.shields.io/badge/Python-3.12%2B-blue)](https://python.org)
+[![Flask](https://img.shields.io/badge/Flask-3.1-success)](https://flask.palletsprojects.com)
 [![Gemini CLI](https://img.shields.io/badge/AI_Powered-Gemini_CLI-purple)](#)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-A beautiful, real-time **Cricket Live Scores** dashboard built with **Python Flask** and powered by **ESPN Cricinfo's official RSS feed**. Features auto-refresh, search by team, responsive design, and a modern dark UI — all developed iteratively using **Google Gemini CLI**.
-
-Live Demo: [http://localhost:5000](http://localhost:5000) (run locally)
-Live Demo: [http://127.0.0.1:5000/](http://127.0.0.1:5000/) (run locally)
+A real-time **Cricket Live Scores** dashboard built with **Python Flask** and powered by **ESPN Cricinfo's RSS feed**. Scores update live without reloading the page, and you can search by team. Built iteratively using **Google Gemini CLI**.
 
 ![Cricket Live Scores Preview](https://i.imageupload.app/f86a4e4f548e7ee5fc40.png)
-*(Sample screenshot – actual scores update in real-time)*
+*(Sample screenshot – actual scores update in real time)*
 
 ## Features
 
-- Real-time cricket scores from ESPN Cricinfo RSS
-- Auto-refreshes every 30 seconds (background + page)
-- Manual refresh button
-- Search matches by team name (e.g., "India", "Pakistan", "Australia")
-- Responsive card-based UI (works perfectly on mobile)
-- Dark glassmorphism design with hover effects
-- Zero external paid APIs — 100% free and open
+- Live cricket scores from the ESPN Cricinfo RSS feed
+- Live updates every 30 seconds without reloading the page (pauses while the tab is hidden)
+- Cards briefly highlight when a score changes
+- Each team shown on its own row with its score, and the batting side marked
+- "Last updated" time with a live "seconds ago" counter
+- Search matches by team name (e.g. "India", "Pakistan", "Australia"); the search stays while scores update
+- Clear error banner if Cricinfo can't be reached, while keeping the last known scores
+- JSON API at `/api/matches`
+- Responsive dark design that works on mobile
+- No paid APIs
 
 ## Tech Stack
 
 - **Backend:** Python + Flask
-- **Frontend:** HTML5, CSS3, Vanilla JavaScript
-- **Data Source:** `https://static.cricinfo.com/rss/livescores.xml`
-- **AI Assistant:** Google Gemini CLI (used for 80% of code generation)
+- **Frontend:** HTML5, CSS3, vanilla JavaScript
+- **Data source:** `https://static.cricinfo.com/rss/livescores.xml`
+- **AI assistant:** Google Gemini CLI
 
 ## How to Run Locally
 
 ### Prerequisites
-- UV
-- Python 3.8+
-- pip
+
+- Python 3.12+
+- [uv](https://docs.astral.sh/uv/) (recommended) or pip
 
 ### Steps
 
 1. **Clone the repository**
+
    ```bash
-   git clone https://github.com/zubairxshah/ai_cric_score04_q4
-   cd cricket-live-scores
+   git clone https://github.com/zubairxshah/ai_cric_score04_q4.git
+   cd ai_cric_score04_q4
    ```
 
-2. **Install dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
+2. **Install dependencies and run**
 
-3. **Run the app**
+   With uv:
+
    ```bash
-   python app.py
    uv run app.py
    ```
 
-4. **Open in browser**
-   Go to: [http://localhost:5000](http://localhost:5000)
+   Or with pip:
 
-   The app will show all ongoing cricket matches with live scores!
+   ```bash
+   pip install -r requirements.txt
+   python app.py
+   ```
+
+3. **Open in your browser:** [http://127.0.0.1:5000](http://127.0.0.1:5000)
+
+To turn on Flask debug mode during development, set `FLASK_DEBUG=1` before running. Never enable it on a public server.
+
+## API
+
+`GET /api/matches` returns the current scores:
+
+```json
+{
+  "matches": [
+    {
+      "id": "http://www.cricinfo.com/ci/engine/match/1555411.html",
+      "title": "India 250 & 120/3 * v Australia 300",
+      "teams": [
+        { "name": "India", "score": "250 & 120/3", "batting": true },
+        { "name": "Australia", "score": "300", "batting": false }
+      ],
+      "link": "https://www.cricinfo.com/ci/engine/match/1555411.html?CMP=OTC-RSS"
+    }
+  ],
+  "fetched_at": 1792602543.66,
+  "error": null,
+  "refresh_seconds": 30
+}
+```
+
+- `fetched_at` is when the scores were last fetched from Cricinfo (Unix time), or `null` if they never were.
+- `error` is a message when the latest fetch failed; `matches` then holds the last known scores.
+
+The feed is fetched at most once every 30 seconds, however many people have the page open.
 
 ## Project Structure
 
 ```
-cricket-live-scores/
-├── app.py                  # Main Flask application
-├── requirements.txt        # Dependencies
+ai_cric_score04_q4/
+├── app.py              # Flask app: feed fetching, caching, routes
+├── pyproject.toml      # Project metadata and dependencies (uv)
+├── uv.lock             # Locked dependency versions
+├── requirements.txt    # Same dependencies, for pip
 ├── templates/
-│   └── index.html          # HTML template
+│   └── index.html      # Page and live-update JavaScript
 └── static/
-    └── style.css           # Modern dark theme styling
+    └── style.css       # Dark theme styling
 ```
 
 ## Gemini CLI Prompts Used (AI-Driven Development)
@@ -80,11 +113,10 @@ This project was built using **iterative prompting** with Google Gemini CLI:
 
 1. Basic Flask + RSS parsing
 2. Background auto-refresh with threading
-3. Beautiful card UI with dark theme and search
+3. Card UI with dark theme and search
 4. Client-side team search filter
 
 > Fully aligns with **AI-Native Development** principles!
-
 
 ## Assignment Compliance
 
@@ -92,7 +124,7 @@ This project was completed as part of the **AI-Native & AI-Driven Development** 
 
 - Used **Gemini CLI at least 4 times**
 - Meets all minimum requirements
-- Includes optional enhancements: auto-refresh, search, beautiful UI
+- Includes optional enhancements: live updates, search, responsive UI
 - Submitted with ZIP + detailed report
 
 ## Author
@@ -106,4 +138,3 @@ GitHub: [zubairxshah](https://github.com/zubairxshah)
 Made with ❤️ and Gemini CLI · Powered by AI-Driven Development
 
 ⭐ **Star this repo if you love cricket + AI!**
-```
