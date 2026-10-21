@@ -80,7 +80,9 @@ def get_scores():
                 _cache["error"] = None
                 log.info("Scores updated: %d matches", len(_cache["matches"]))
             except Exception as e:  # network, timeout or parse error
-                _cache["error"] = "Couldn't reach Cricinfo. Showing the last known scores."
+                _cache["error"] = "Couldn't reach Cricinfo." + (
+                    " Showing the last known scores." if _cache["matches"] else " Retrying soon."
+                )
                 log.warning("Error fetching feed: %s", e)
         return {
             "matches": _cache["matches"],
